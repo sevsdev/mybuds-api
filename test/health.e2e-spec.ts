@@ -1,25 +1,10 @@
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { configureApp } from '../src/app.setup.js';
 import type { Env } from '../src/config/env.validation.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma.service.js';
-
-async function bootApp(
-  customize: (builder: TestingModuleBuilder) => TestingModuleBuilder = (b) => b,
-): Promise<INestApplication<App>> {
-  const moduleRef = await customize(
-    Test.createTestingModule({ imports: [AppModule] }),
-  ).compile();
-  const app = moduleRef.createNestApplication<INestApplication<App>>({
-    logger: false,
-  });
-  configureApp(app);
-  return app.init();
-}
+import { bootApp } from './support/boot-app.js';
 
 describe('Health (e2e)', () => {
   describe('with the database reachable (Neon test branch)', () => {
@@ -47,9 +32,10 @@ describe('Health (e2e)', () => {
       const unreachable = new PrismaService({
         get: () => 'postgresql://user:pass@127.0.0.1:1/none',
       } as unknown as ConfigService<Env, true>);
-      app = await bootApp((b) =>
-        b.overrideProvider(PrismaService).useValue(unreachable),
-      );
+      app = await bootApp({
+        customize: (b) =>
+          b.overrideProvider(PrismaService).useValue(unreachable),
+      });
     });
     afterAll(() => app.close());
 
