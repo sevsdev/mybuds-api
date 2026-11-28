@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { type Env, validateEnv } from './config/env.validation.js';
 import { HealthModule } from './health/health.module.js';
+import { OriginVerifyGuard } from './shared/infrastructure/http/origin-verify.guard.js';
 import { loggerParams } from './shared/infrastructure/logging/logger.params.js';
 import { PrismaModule } from './shared/infrastructure/prisma.module.js';
 
@@ -26,5 +28,7 @@ import { PrismaModule } from './shared/infrastructure/prisma.module.js';
     PrismaModule,
     HealthModule,
   ],
+  // Global: every route requires the edge secret unless marked @SkipOriginVerify().
+  providers: [{ provide: APP_GUARD, useClass: OriginVerifyGuard }],
 })
 export class AppModule {}

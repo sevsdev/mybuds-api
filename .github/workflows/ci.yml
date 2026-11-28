@@ -95,8 +95,11 @@ jobs:
       # (config only via env vars) and require a 200 from the health endpoint.
       - name: Smoke test image
         run: |
+          # ORIGIN_VERIFY_SECRET: production config requires one (CI-only value, not a secret).
           docker run -d --name api --network host \
-            -e DATABASE_URL="$DATABASE_URL" -e PORT=3000 mybuds-api:ci
+            -e DATABASE_URL="$DATABASE_URL" -e PORT=3000 \
+            -e ORIGIN_VERIFY_SECRET=ci-only-origin-verify-secret-0123456789 \
+            mybuds-api:ci
           body=$(curl --fail --silent --show-error \
             --retry 15 --retry-delay 1 --retry-all-errors \
             http://localhost:3000/api/v1/health)

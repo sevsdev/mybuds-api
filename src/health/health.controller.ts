@@ -2,6 +2,7 @@ import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 import type { Env } from '../config/env.validation.js';
+import { SkipOriginVerify } from '../shared/infrastructure/http/origin-verify.guard.js';
 import { DatabaseHealth } from './database-health.js';
 
 interface HealthResponse {
@@ -15,7 +16,11 @@ interface HealthResponse {
  * Readiness check used by the deploy pipeline and by Render.
  * 200 when the database answers, 503 when it doesn't, so the platform
  * stops sending traffic to an instance that can't serve requests.
+ *
+ * No edge secret: Render's health check and the deploy smoke test call Render
+ * directly (decided 2026-10-20). It reveals nothing beyond "up" and the commit SHA.
  */
+@SkipOriginVerify()
 @Controller('health')
 export class HealthController {
   private readonly version: string;

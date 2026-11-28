@@ -6,6 +6,8 @@ import {
   Matches,
   Max,
   Min,
+  MinLength,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -46,6 +48,20 @@ export class Env {
       'DATABASE_URL must be a postgres:// or postgresql:// URL with an explicit sslmode parameter',
   })
   DATABASE_URL: string;
+
+  /**
+   * Shared with the edge Worker, which sends it as `X-Origin-Verify` on every
+   * /api/* request it proxies (see OriginVerifyGuard). Required in production,
+   * so the API can never go live accepting traffic that skipped the edge.
+   * Unset in development and tests: the check is off (the Vite proxy doesn't send it).
+   */
+  @ValidateIf(
+    (env: Env) =>
+      env.NODE_ENV === 'production' || env.ORIGIN_VERIFY_SECRET !== undefined,
+  )
+  @IsString()
+  @MinLength(32)
+  ORIGIN_VERIFY_SECRET?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {
