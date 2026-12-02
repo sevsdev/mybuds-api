@@ -42,4 +42,21 @@ describe('validateEnv', () => {
       'postgresql://u:p@host/db?channel_binding=require&sslmode=disable';
     expect(validateEnv({ DATABASE_URL: url }).DATABASE_URL).toBe(url);
   });
+
+  // Guards: production going live without the edge check, open to direct calls.
+  it('fails fast in production without ORIGIN_VERIFY_SECRET', () => {
+    expect(() => validateEnv({ ...required, NODE_ENV: 'production' })).toThrow(
+      /ORIGIN_VERIFY_SECRET/,
+    );
+  });
+
+  it('rejects a short ORIGIN_VERIFY_SECRET (guessable)', () => {
+    expect(() =>
+      validateEnv({ ...required, ORIGIN_VERIFY_SECRET: 'too-short' }),
+    ).toThrow(/ORIGIN_VERIFY_SECRET/);
+  });
+
+  it('lets development run without ORIGIN_VERIFY_SECRET', () => {
+    expect(validateEnv({ ...required }).ORIGIN_VERIFY_SECRET).toBeUndefined();
+  });
 });
